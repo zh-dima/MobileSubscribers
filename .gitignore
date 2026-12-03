@@ -1,0 +1,8 @@
+/build/
+/out/
+/.vs/
+/data/
+CMakeUserPresets.json
+.DS_Store
+*.user
+__pycache__/

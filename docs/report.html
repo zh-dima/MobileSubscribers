@@ -1,0 +1,460 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>ВРПО — Вариант 11 — MobileSubscribers</title>
+<style>
+@page {size:A4; margin:20mm 15mm 20mm 25mm}
+body{font-family:"Times New Roman",serif;font-size:14pt;line-height:1.5;color:#18212b;max-width:900px;margin:40px auto;padding:0 24px}h1{font-size:21pt}h2{font-size:17pt;margin-top:2em}h3{font-size:15pt;margin-top:1.5em}h1,h2,h3{break-after:avoid}p{text-align:justify}table{width:100%;border-collapse:collapse;font-size:12pt;margin:20px 0}th,td{border:1px solid #8e9ba8;padding:8px;vertical-align:top}th{background:#edf1f4;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f7;padding:15px;font-size:10pt;line-height:1.35}code{font-family:monospace;font-size:.85em}figure{margin:28px 0;break-inside:avoid}img,svg{display:block;width:100%;height:auto}figcaption{text-align:center;font-size:12pt;margin-top:10px}.diagram{max-width:760px;margin:25px auto}.cover{text-align:center;min-height:850px;display:flex;flex-direction:column;justify-content:space-between}.cover p{text-align:center}.note{border-left:3px solid #536a7c;padding-left:16px;font-size:12pt}.page{break-before:page}a{color:#264c6d}li{margin:7px 0}footer{margin-top:50px;border-top:1px solid #9aa8b4;font-size:11pt}@media print{body{margin:0;padding:0;max-width:none;color:black}a{color:inherit;text-decoration:none}.cover{min-height:245mm}figure img{max-height:210mm;object-fit:contain}pre{background:white;border:1px solid #ddd}h2{break-before:page}.page h2{break-before:auto}}
+</style></head><body>
+<section class="cover"><div><p>Учреждение образования __________________________</p><p>Кафедра __________________________</p></div><div><h1>ОТЧЕТ<br>по индивидуальной практической работе</h1><p>Дисциплина «Введение в разработку программного обеспечения»</p><p>Вариант 11</p><p><strong>Разработка программы учета сведений<br>об абонентах сотовой связи</strong></p></div><div><p>Выполнил __________________________<br>Группа __________________________<br>Проверил __________________________</p></div><p>__________________________ 2026</p></section>
+<section class="page"><h2>Задание</h2><p>Оператор сотовой связи хранит информацию о своих абонентах. Для каждого абонента необходимо хранить ФИО, номер телефона, год подключения и наименование текущего тарифного плана. Индивидуальное задание предусматривает вывод списка и подсчет общего количества абонентов, подключенных с года, который вводится с клавиатуры.</p><p>Реализовать авторизацию, функционал администратора и функционал пользователя. Предоставить администратору управление учетными записями и сведениями об абонентах. Обеим ролям предоставить просмотр, поиск минимум по трем параметрам, сортировку минимум по трем параметрам и выполнение индивидуального задания.</p><p>Приложение разрабатывается на C++17 в процедурной парадигме. Записи представлены структурами, наборы записей — векторами, долговременное хранение выполняется в файлах. Целевой средой на Windows является Microsoft Visual Studio с поддержкой CMake. Разработка и проверка текущей версии выполнены на macOS с Apple Clang 21 и CMake 4.5.1.</p><p class="note">Перед сдачей необходимо заполнить титульный лист, согласовать выбор DFD с руководителем, проверить оформление по СТП 01–2017 и приложить действительный отчет системы «Антиплагиат». Сборка на Windows в рамках данной проверки не выполнялась. Настоящий документ содержит техническую часть и материалы для подготовки печатного отчета.</p></section>
+<h2>Содержание</h2><ol><li><a href="#intro">Введение</a></li><li><a href="#analysis">Анализ и моделирование предметной области</a></li><li><a href="#design">Проектирование и конструирование</a></li><li><a href="#tests">Тестирование и проверка работоспособности</a></li><li><a href="#manual">Развертывание и сквозной тестовый пример</a></li><li><a href="#conclusion">Заключение</a></li><li><a href="#sources">Список использованных источников</a></li><li><a href="#appendix">Приложения</a></li></ol>
+<h2>Перечень обозначений и терминов</h2><p>Абонент — клиент оператора сотовой связи. Учетная запись — логин, пароль и роль человека, работающего с программой. Тарифный план — название текущих условий обслуживания абонента. CRUD — добавление, просмотр, редактирование и удаление. DFD — диаграмма потоков данных. BPMN — нотация моделирования бизнес-процессов. UML — унифицированный язык моделирования. UTF-8 — кодировка строковых данных. CMake — система подготовки сборки проекта.</p>
+<h2 id="intro">Введение</h2><p>Учет сведений об абонентах необходим для получения актуального списка клиентов и подготовки выборок по периоду подключения. Ручная обработка записей затрудняет поиск и подсчет клиентов. Цель работы — разработать консольное программное средство для ведения списка абонентов и разделения прав доступа.</p><p>В ходе работы решаются задачи описания данных структурами, организации файлового хранения, реализации авторизации и меню, проверки пользовательского ввода, поиска и сортировки. Отдельная задача заключается в получении списка абонентов, подключенных с заданного года включительно.</p>
+<h2 id="analysis">1 Анализ и моделирование предметной области</h2>
+<h3>1.1 Описание предметной области</h3><p>Оператор хранит карточки абонентов. Каждая карточка содержит ФИО, телефон, год подключения и текущий тариф. ФИО может повторяться, а телефон используется для проверки уникальности карточки. Год подключения определяет принадлежность записи к выборке. История смены тарифов в исходном задании отсутствует, поэтому хранится текущее название тарифа.</p><p>Администратор создает учетные записи сотрудников, назначает роль и изменяет данные. Пользователь получает доступ к просмотру и обработке списка. Учетная запись сотрудника и карточка абонента являются самостоятельными сущностями. Вход в программу по номеру телефона абонента не предусмотрен.</p>
+<h3>1.2 Функциональная модель DFD</h3><p>Внешние сущности представлены администратором и пользователем. Центральный процесс принимает команды, проверяет право их выполнения и возвращает результаты. Хранилище D1 содержит учетные записи, D2 — абонентов. Загрузка выполняется при запуске, сохранение — после изменения соответствующего набора.</p><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 510" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="15" y="35" width="180" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="105.0" y="72.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Администратор</text><rect x="15" y="350" width="180" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="105.0" y="387.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Пользователь</text><rect x="300" y="175" width="300" height="120" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="450.0" y="232.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">1. Учет сведений</text><text x="450.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">об абонентах</text><rect x="685" y="35" width="200" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="785.0" y="72.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">D1. users.txt</text><rect x="685" y="350" width="200" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="785.0" y="387.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">D2. subscribers.txt</text><path d="M195,68 L300,195" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="247.5" y="123.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">команды и данные</text><path d="M300,260 L195,380" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="247.5" y="312.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">результаты</text><path d="M195,350 L300,280" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="247.5" y="307.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">запросы</text><path d="M300,215 L195,100" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="247.5" y="149.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">результаты</text><path d="M600,195 L685,90" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="642.5" y="134.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">учетные записи</text><path d="M685,50 L600,175" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="642.5" y="104.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">учетные записи</text><path d="M600,270 L685,355" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="642.5" y="304.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">сохранение</text><path d="M685,405 L600,290" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="642.5" y="339.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">загрузка</text></svg><figcaption>Рисунок 1.1 — Функциональная модель DFD, контекст обработки данных</figcaption></figure>
+<h3>1.3 BPMN-модель основного процесса</h3><p>Процесс получения выборки начинается вводом учетных данных. При ошибке входа пользователь возвращается к вводу. После успешного входа он выбирает индивидуальное задание и задает год. Программа проверяет число, выбирает записи с connectionYear ≥ year и возвращает результат. Отмена возвращает пользователя в меню.</p><figure class="diagram wide"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 560" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="10" y="10" width="1030" height="540" fill="none" stroke="#253746"/><line x1="10" y1="245" x2="1040" y2="245" stroke="#253746"/><text x="130" y="35" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Пользователь</text><text x="130" y="270" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Программа</text><circle cx="60" cy="125" r="18" fill="none" stroke="#253746"/><rect x="120" y="90" width="220" height="70" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="230.0" y="122.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Ввести логин</text><text x="230.0" y="142.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">и пароль</text><path d="M78,125 L120,125" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M340,125 L400,125" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M400,125 L400,335" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="290" y="335" width="220" height="70" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="367.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Проверить</text><text x="400.0" y="387.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">учетные данные</text><path d="M510,370 L555,370" stroke="#253746" fill="none" marker-end="url(#arrow)"/><polygon points="590,335 625,370 590,405 555,370" fill="white" stroke="#253746"/><text x="590" y="375" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">×</text><path d="M590,335 L590,190" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="590.0" y="254.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">ошибка</text><rect x="480" y="130" width="220" height="60" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="590.0" y="165.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Повторить ввод</text><path d="M480,160 L400,160 L400,125 L340,125" fill="none" stroke="#253746" marker-end="url(#arrow)"/><path d="M625,370 L650,370 L650,230 L710,230 L710,147 L720,147" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="665" y="320" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">успех</text><rect x="675" y="335" width="230" height="70" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="790.0" y="367.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Выбрать абонентов</text><text x="790.0" y="387.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">с введенного года</text><path d="M835,195 L835,335" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="720" y="100" width="230" height="95" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="835.0" y="144.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Выбрать задание</text><text x="835.0" y="164.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">и ввести год</text><path d="M905,370 L975,370" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M975,370 L975,470" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M975,470 L905,470" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="675" y="440" width="230" height="60" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="790.0" y="467.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Показать список</text><text x="790.0" y="487.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">и количество</text><path d="M675,470 L620,470" stroke="#253746" fill="none" marker-end="url(#arrow)"/><circle cx="600" cy="470" r="18" fill="none" stroke="#253746" stroke-width="3"/></svg><figcaption>Рисунок 1.2 — BPMN-модель процесса получения выборки абонентов</figcaption></figure>
+<h3>1.4 Спецификация функциональных требований</h3>
+<table><thead><tr><th>Код</th><th>Требование</th><th>Реализация</th></tr></thead><tbody>
+<tr><td>F01</td><td>Авторизация и разделение ролей</td><td>authenticateUser, runSession, проверка роли перед выполнением команды</td></tr>
+<tr><td>F02</td><td>Создание первого администратора</td><td>При отсутствии users.txt вводится новая учетная запись с ролью 1</td></tr>
+<tr><td>F03</td><td>CRUD учетных записей</td><td>Модуль users, уникальность логина, запрет удаления себя</td></tr>
+<tr><td>F04</td><td>CRUD карточек абонентов</td><td>Модуль subscribers, уникальность телефона</td></tr>
+<tr><td>F05</td><td>Поиск минимум по трем полям</td><td>Реализован по всем четырем полям</td></tr>
+<tr><td>F06</td><td>Сортировка минимум по трем полям</td><td>Четыре поля, оба направления</td></tr>
+<tr><td>F07</td><td>Список и количество абонентов с введенного года</td><td>Фильтр connectionYear ≥ year, размер результирующего вектора</td></tr>
+<tr><td>F08</td><td>Навигация, подтверждение и обратная связь</td><td>Возврат через 0, подтверждение удаления, сообщения об успехе и ошибке</td></tr>
+<tr><td>F09</td><td>Файловое хранение и обработка ошибок</td><td>Два файла, проверка формата, атомарная замена, блокировка каталога</td></tr></tbody></table>
+<p>Год принимается в диапазоне от 1 до текущего года, значение 0 используется для отмены. Телефон содержит от 5 до 15 цифр и необязательный знак + в начале. Строки ограничены 200 байтами UTF-8. Эти ограничения выбраны для данной реализации. Поиск строк выполняется по подстроке с учетом регистра, поиск года — по равенству. Сортировка строк выполняется по лексикографическому порядку UTF-8, года — по числовому значению.</p>
+<h3>1.5 UML-модели программного средства</h3><p>Диаграмма вариантов использования показывает набор доступных операций. Администратор имеет доступ ко всем вариантам, пользователь — к входу, просмотру, поиску, сортировке и индивидуальному заданию. Все действия обработки данных выполняются после входа.</p><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="155" y="20" width="590" height="455" fill="none" stroke="#253746"/><text x="450" y="45" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Система учета абонентов</text><text x="75" y="150" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Пользователь</text><text x="825" y="150" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Администратор</text><ellipse cx="450" cy="85" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="90" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Войти в систему</text><line x1="805" y1="215" x2="660" y2="85" stroke="#253746"/><line x1="95" y1="215" x2="240" y2="85" stroke="#253746"/><ellipse cx="450" cy="140" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="145" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Просмотреть абонентов</text><line x1="805" y1="215" x2="660" y2="140" stroke="#253746"/><line x1="95" y1="215" x2="240" y2="140" stroke="#253746"/><ellipse cx="450" cy="195" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="200" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Найти абонентов</text><line x1="805" y1="215" x2="660" y2="195" stroke="#253746"/><line x1="95" y1="215" x2="240" y2="195" stroke="#253746"/><ellipse cx="450" cy="250" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="255" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Отсортировать список</text><line x1="805" y1="215" x2="660" y2="250" stroke="#253746"/><line x1="95" y1="215" x2="240" y2="250" stroke="#253746"/><ellipse cx="450" cy="305" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="310" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Выполнить выборку по году</text><line x1="805" y1="215" x2="660" y2="305" stroke="#253746"/><line x1="95" y1="215" x2="240" y2="305" stroke="#253746"/><ellipse cx="450" cy="360" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="365" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Изменить абонентов</text><line x1="805" y1="215" x2="660" y2="360" stroke="#253746"/><ellipse cx="450" cy="415" rx="210" ry="22" fill="#f1f5f7" stroke="#253746"/><text x="450" y="420" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Управлять учетными записями</text><line x1="805" y1="215" x2="660" y2="415" stroke="#253746"/><circle cx="75" cy="190" r="11" fill="none" stroke="#253746"/><path d="M75,201 L75,240 M55,215 L95,215 M75,240 L60,260 M75,240 L90,260" stroke="#253746" fill="none"/><circle cx="825" cy="190" r="11" fill="none" stroke="#253746"/><path d="M825,201 L825,240 M805,215 L845,215 M825,240 L810,260 M825,240 L840,260" stroke="#253746" fill="none"/></svg><figcaption>Рисунок 1.3 — UML-диаграмма вариантов использования</figcaption></figure>
+<h2 id="design">2 Проектирование и конструирование программного средства</h2>
+<h3>2.1 Постановка задачи</h3><p>Входные данные включают учетные данные при авторизации, значения полей карточек, номера пунктов меню, критерии поиска и сортировки, граничный год выборки. Результатами являются списки записей, отфильтрованный и отсортированный списки, количество абонентов и сообщения о выполнении операций. Для индивидуального задания используется условие yᵢ ≥ Y, где yᵢ — год подключения i-го абонента, Y — введенный год. Количество равно числу записей, удовлетворяющих условию.</p>
+<h3>2.2 Модульная структура</h3><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 495" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="120" y="10" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="47.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">MobileSubscribers: main, инициализация и меню входа</text><path d="M400,75 L400,105" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="105" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="142.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">input: чтение строк, чисел, телефона и года</text><path d="M400,170 L400,200" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="200" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="237.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">storage: загрузка, сохранение, блокировка файлов</text><path d="M400,265 L400,295" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="295" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="332.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">users: авторизация и CRUD учетных записей</text><path d="M400,360 L400,390" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="390" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="427.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">subscribers: CRUD, поиск, сортировка, выборка</text></svg><figcaption>Рисунок 2.1 — Состав модулей программы</figcaption></figure>
+<p>main вызывает storage при запуске и затем передает векторы в функции меню. Оба прикладных модуля используют input для проверки ввода и storage для сохранения. models.h содержит типы записей, constants.h — имена файлов, ограничения и тексты интерфейса. Независимые функции размещены в отдельных .cpp, а объявления — в .h.</p>
+<h3>2.3 Способ организации данных</h3><table><tr><th>Структура</th><th>Поле</th><th>Тип и смысл</th></tr><tr><td rowspan="4">Subscriber</td><td>fullName</td><td>std::string, ФИО</td></tr><tr><td>phone</td><td>std::string, телефон с сохранением + и начальных нулей</td></tr><tr><td>connectionYear</td><td>int, год подключения</td></tr><tr><td>tariff</td><td>std::string, название текущего тарифа</td></tr><tr><td rowspan="3">User</td><td>login</td><td>std::string, уникальный логин</td></tr><tr><td>password</td><td>std::string, пароль</td></tr><tr><td>role</td><td>int, 1 — администратор, 0 — пользователь</td></tr></table>
+<p>Локальные std::vector&lt;User&gt; и std::vector&lt;Subscriber&gt; создаются в runApplication. Функции получают их по ссылке. Глобальные изменяемые коллекции отсутствуют. Заголовки файлов определяют версию формата. Строковые поля сохраняются в кавычках с помощью std::quoted, что позволяет хранить пробелы, кавычки и обратную косую черту. Окончания строк LF и CRLF поддерживаются при чтении.</p>
+<p>Сохранение сначала формирует новый набор записей, пишет временный файл рядом с основным и заменяет основной файл после успешной записи. Затем обновляется вектор. На macOS применяется переименование, на Windows — MoveFileExW. При ошибке исходные данные в памяти и основной файл сохраняются. Блокировка каталога данных предотвращает конкурирующие изменения двумя экземплярами. Сортировка действует в памяти текущего сеанса и не вызывает самостоятельного сохранения.</p>
+<h3>2.4 Перечень пользовательских функций</h3><table><tr><th>Группа</th><th>Функции и назначение</th></tr><tr><td>Ввод</td><td>readLine — строка; readNumber — число в диапазоне; readField — строковое поле с отменой; readYear — год; isValidField, isValidPhone, isValidYear — проверки</td></tr><tr><td>Файлы</td><td>loadUsers, loadSubscribers — чтение; saveUsers, saveSubscribers — запись; lockDataDirectory, unlockDataDirectory — блокировка каталога</td></tr><tr><td>Учетные записи</td><td>createAdministrator — первый администратор; authenticateUser — вход; findUser — поиск текущей записи; runUserManagement — меню управления</td></tr><tr><td>Абоненты</td><td>showSubscribers — вывод; runSubscriberMenu — меню; addSubscriber, editSubscriber, deleteSubscriber — изменение; searchSubscribers, sortSubscribers, showSubscribersSinceYear — обработка</td></tr><tr><td>Основная программа</td><td>main/wmain — запуск и обработка ошибок; runApplication — загрузка и меню входа; runSession — выбор модуля по роли</td></tr></table>
+<p>Полные прототипы интерфейсных функций приведены в приложении А. Внутренние функции модулей находятся в безымянных пространствах имен, что ограничивает их видимость соответствующим .cpp.</p>
+<h3>2.5 Схемы алгоритмов</h3><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 685" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="120" y="10" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="47.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Начало main / wmain</text><path d="M400,75 L400,105" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="105" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="142.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Настроить UTF-8 в консоли Windows</text><path d="M400,170 L400,200" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="200" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="237.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Проверить аргументы и создать каталог данных</text><path d="M400,265 L400,295" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="295" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="332.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Заблокировать каталог данных</text><path d="M400,360 L400,390" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="390" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="427.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Вызвать runApplication</text><path d="M400,455 L400,485" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="485" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="514.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">При ошибке вывести сообщение и код 1;</text><text x="400.0" y="534.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">при завершении ввода закончить сеанс</text><path d="M400,550 L400,580" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="580" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="617.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Освободить блокировку и вернуть код завершения</text></svg><figcaption>Рисунок 2.2 — Алгоритм функции main</figcaption></figure><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 590" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="120" y="10" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="47.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Начало authenticateUser</text><path d="M400,75 L400,105" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="105" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="134.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Ввести логин и пароль;</text><text x="400.0" y="154.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">при отмене вернуть пустую строку</text><path d="M400,170 L400,200" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="200" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="237.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Найти запись с совпадением логина и пароля</text><path d="M400,265 L400,295" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="295" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="324.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Если запись отсутствует, сообщить об ошибке</text><text x="400.0" y="344.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">и вернуть пустую строку</text><path d="M400,360 L400,390" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="390" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="419.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Если запись найдена, сообщить об успешном входе</text><text x="400.0" y="439.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">и вернуть логин</text><path d="M400,455 L400,485" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="485" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="522.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Возврат в вызывающую функцию</text></svg><figcaption>Рисунок 2.3 — Алгоритм авторизации</figcaption></figure><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 750" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="210" y="10" width="380" height="45" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="37.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Начало</text><path d="M400,55 L400,80" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="210" y="80" width="380" height="55" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="112.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Ввод года с проверкой</text><path d="M400,135 L400,155" stroke="#253746" fill="none" marker-end="url(#arrow)"/><polygon points="400,155 560,210 400,265 240,210" fill="#f1f5f7" stroke="#253746"/><text x="400" y="207" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Год = 0?</text><path d="M560,210 L740,210" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="650.0" y="202.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">да</text><path d="M740,210 L740,700" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M740,700 L590,700" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M400,265 L400,290" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="400.0" y="269.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">нет</text><rect x="210" y="290" width="380" height="55" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="322.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Создать пустой вектор found</text><path d="M400,345 L400,370" stroke="#253746" fill="none" marker-end="url(#arrow)"/><polygon points="400,370 570,425 400,480 230,425" fill="#f1f5f7" stroke="#253746"/><text x="400" y="420" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Есть следующий</text><text x="400" y="440" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">абонент?</text><path d="M230,425 L65,425" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="147.5" y="417.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">да</text><path d="M65,425 L65,545" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M65,545 L210,545" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="210" y="515" width="380" height="60" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="542.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Если connectionYear ≥ year,</text><text x="400.0" y="562.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">добавить абонента в found</text><path d="M590,545 L655,545 L655,355 L400,355 L400,370" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M570,425 L710,425" stroke="#253746" fill="none" marker-end="url(#arrow)"/><text x="640.0" y="417.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">нет</text><path d="M710,425 L710,625" stroke="#253746" fill="none" marker-end="url(#arrow)"/><path d="M710,625 L590,625" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="210" y="600" width="380" height="50" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="630.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Вывести found и found.size()</text><path d="M400,650 L400,675" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="210" y="675" width="380" height="50" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="705.0" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Возврат в меню</text></svg><figcaption>Рисунок 2.4 — Алгоритм индивидуального задания</figcaption></figure><figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 780" role="img"><defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#253746"/></marker></defs><rect x="120" y="10" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="47.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Запуск и блокировка каталога</text><path d="M400,75 L400,105" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="105" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="142.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Загрузить учетные записи или создать администратора</text><path d="M400,170 L400,200" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="200" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="237.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Загрузить абонентов или создать пустой файл</text><path d="M400,265 L400,295" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="295" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="324.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Показать меню входа;</text><text x="400.0" y="344.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">при выборе выхода завершить работу</text><path d="M400,360 L400,390" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="390" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="419.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Проверить логин и пароль;</text><text x="400.0" y="439.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">при ошибке вернуться к меню входа</text><path d="M400,455 L400,485" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="485" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="522.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Определить роль и показать доступное меню</text><path d="M400,550 L400,580" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="580" width="560" height="65" rx="0" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="609.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Выполнять команды; после изменений сохранять данные;</text><text x="400.0" y="629.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">выход из учетной записи возвращает к меню входа</text><path d="M400,645 L400,675" stroke="#253746" fill="none" marker-end="url(#arrow)"/><rect x="120" y="675" width="560" height="65" rx="20" fill="#f1f5f7" stroke="#253746"/><text x="400.0" y="712.5" text-anchor="middle" font-family="Arial" font-size="15" fill="#172c3c">Завершить работу и освободить блокировку</text></svg><figcaption>Рисунок 2.5 — Укрупненный алгоритм работы программы</figcaption></figure>
+<h2 id="tests">3 Тестирование и проверка работоспособности</h2><p>Проверка выполнена через нормальную точку входа собранной программы. Скрипт tests/check_program.py запускает отдельные процессы и передает команды консоли, используя временные каталоги. Проверено 39 условий. Сборка Apple Clang 21 с ключами -Wall -Wextra -Wpedantic выполнена без предупреждений. Проверка Windows требует отдельного запуска в целевой среде.</p><table><tr><th>Сценарий</th><th>Ожидаемый и полученный результат</th></tr><tr><td>Первый запуск без файлов</td><td>Запрашивается администратор, создаются оба файла</td></tr><tr><td>Неверный пароль</td><td>Вход отклонен, доступ к меню роли не предоставляется</td></tr><tr><td>Абоненты за 2021, 2022, 2024; ввод 2022</td><td>Выведены две записи за 2022 и 2024 годы</td></tr><tr><td>Поиск по четырем полям</td><td>Получена нужная запись, при отсутствии — сообщение</td></tr><tr><td>Сортировка по четырем полям в обоих направлениях</td><td>Восемь комбинаций дали ожидаемый порядок</td></tr><tr><td>Пользователь вводит команды 2, 3, 4</td><td>Команды изменения абонентов отклонены</td></tr><tr><td>Удаление собственной учетной записи</td><td>Отклонено, файл не изменился</td></tr><tr><td>Смена роли последнего администратора</td><td>Отклонена</td></tr><tr><td>Повторный логин или телефон</td><td>Запись отклонена</td></tr><tr><td>Вместо года abc, -2, 9999</td><td>Ввод повторяется до допустимого года</td></tr><tr><td>Номер записи 99 при трех записях</td><td>Ввод повторяется без обращения за границы вектора</td></tr><tr><td>Отмена создания или удаления</td><td>Основной файл остается прежним</td></tr><tr><td>Добавление, редактирование, удаление и повторный запуск</td><td>Изменения восстановлены из файлов</td></tr><tr><td>Недоступен путь временного файла</td><td>Ошибка записи, исходный файл и вектор сохранены</td></tr><tr><td>Поврежденный файл и файл без администратора</td><td>Остановка с сообщением, исходный файл сохранен</td></tr><tr><td>Два процесса с одним каталогом</td><td>Второй процесс получает сообщение о блокировке</td></tr><tr><td>Конец ввода и отмена первой настройки</td><td>Завершение без бесконечного цикла</td></tr></table>
+<figure><img src="screenshots/05-validation.png" alt="Рисунок 3.1 — Повтор ввода после ошибочного значения года"><figcaption>Рисунок 3.1 — Повтор ввода после ошибочного значения года</figcaption></figure>
+<h2 id="manual">4 Инструкция по развертыванию и сквозной тестовый пример</h2><p>На macOS установлены Apple Clang и CMake. Сборка выполняется из корня репозитория следующими командами.</p><pre>cmake -S . -B build
+cmake --build build
+./build/MobileSubscribers</pre><p>На Windows требуется Visual Studio с компонентом «Разработка классических приложений на C++» и инструментами CMake. Репозиторий клонируется и открывается через «Открыть локальную папку». После настройки CMake следует выбрать MobileSubscribers и запустить программу. Для генератора Visual Studio в Developer PowerShell доступны команды.</p><pre>cmake -S . -B build
+cmake --build build --config Debug
+.uild\Debug\MobileSubscribers.exe --data-dir .\data</pre><p>Параметр --data-dir задает каталог файлов. Без параметра используется data относительно рабочего каталога. При запуске из разных сред рабочий каталог может отличаться, поэтому для общего набора данных следует задавать один и тот же абсолютный путь. Рабочие данные исключены из Git через .gitignore. Для переноса данных между компьютерами оба текстовых файла копируются отдельно при закрытой программе.</p>
+<h3>4.1 Авторизация</h3><p>При первом запуске вводятся новые учетные данные администратора. В сквозном примере использованы демонстрационные логин admin и пароль demo123. После создания учетной записи программа показывает меню входа. Нужно выбрать пункт 1 и ввести те же данные. Неверный пароль приводит к сообщению об ошибке. Пункт 0 завершает работу, а ввод 0 в поле отменяет операцию.</p><figure><img src="screenshots/01-first-launch.png" alt="Рисунок 4.1 — Первый запуск и создание администратора"><figcaption>Рисунок 4.1 — Первый запуск и создание администратора</figcaption></figure><figure><img src="screenshots/02-admin-menu.png" alt="Рисунок 4.2 — Успешный вход администратора"><figcaption>Рисунок 4.2 — Успешный вход администратора</figcaption></figure>
+<h3>4.2 Модуль администратора</h3><p>Пункт 2 главного меню открывает учетные записи. Для создания пользователя выбирается пункт 2, вводятся логин reader, пароль reader123 и роль 0. Просмотр показывает логин и роль. Редактирование требует выбора номера и повторного ввода всех полей. При удалении запрашивается подтверждение. Собственная учетная запись защищена от удаления.</p><figure><img src="screenshots/03-accounts.png" alt="Рисунок 4.3 — Учетные записи после регистрации пользователя"><figcaption>Рисунок 4.3 — Учетные записи после регистрации пользователя</figcaption></figure>
+<p>Пункт 1 главного меню открывает абонентов. Для добавления используется пункт 2. В сквозном примере последовательно внесены три карточки.</p><table><tr><th>ФИО</th><th>Телефон</th><th>Год</th><th>Тариф</th></tr><tr><td>Петров Петр Петрович</td><td>+375291111111</td><td>2021</td><td>Базовый</td></tr><tr><td>Иванова Анна Сергеевна</td><td>+375292222222</td><td>2022</td><td>Семейный</td></tr><tr><td>Сидоров Олег Иванович</td><td>+375293333333</td><td>2024</td><td>Базовый</td></tr></table><p>Для индивидуального задания выбирается пункт 7 и вводится 2022. В результате отображаются Иванова и Сидоров, общее количество равно двум. Для поиска выбирается пункт 5, затем поле и значение. Например, поиск тарифа «Семейный» дает карточку Ивановой. Для сортировки выбираются пункт 6, поле и направление. При сортировке по году по возрастанию порядок равен 2021, 2022, 2024.</p><figure><img src="screenshots/04-year-report.png" alt="Рисунок 4.4 — Индивидуальное задание с граничным годом 2022"><figcaption>Рисунок 4.4 — Индивидуальное задание с граничным годом 2022</figcaption></figure>
+<p>Для изменения карточки выбирается пункт 3, номер записи и новые значения всех полей. Изменения сохраняются после проверки. Для удаления выбираются пункт 4, номер и подтверждение 1. Подтверждение 0 оставляет запись. После выхода и повторного запуска записи восстанавливаются из файлов.</p>
+<h3>4.3 Модуль пользователя</h3><p>Для проверки роли следует выйти из учетной записи администратора и войти как reader с паролем reader123. В меню абонентов доступны пункты 1, 5, 6, 7 и возврат. Попытка вручную ввести номер команды изменения отклоняется. Пользователь может получить ту же выборку с 2022 года и проверить количество 2.</p><figure><img src="screenshots/06-user-rights.png" alt="Рисунок 4.5 — Доступные операции пользователя и отклонение команды изменения"><figcaption>Рисунок 4.5 — Доступные операции пользователя и отклонение команды изменения</figcaption></figure>
+<p class="note">Иллюстрации построены из реальных протоколов запуска в псевдотерминале macOS. Записанные строки консоли отрисованы в PNG для включения в отчет. Исходные текстовые протоколы находятся рядом с изображениями. Демонстрационные пароли относятся к временному набору данных.</p>
+<h2 id="conclusion">Заключение</h2><p>Разработано консольное приложение MobileSubscribers для учета абонентов. Реализованы структуры данных, авторизация с двумя ролями, файловое хранение, управление учетными записями и карточками, поиск и сортировка по четырем полям. Индивидуальное задание выполняет выборку по включающей границе года и подсчитывает количество записей. Проверки подтвердили работу основных и исключительных сценариев на macOS.</p><p>Учебная реализация хранит пароли открытым текстом и отображает ввод пароля. Маскирование и хеширование с солью относятся к дополнительным возможностям исходной методички. Целевая сборка в Visual Studio и оформление окончательной печатной версии подлежат проверке перед сдачей.</p>
+<h2 id="sources">Список использованных источников</h2><ol><li>«Введение в разработку программного обеспечения». Методические указания к выполнению индивидуальной практической работы. Предоставленный PDF, разделы 1–3, приложение А, вариант 11.</li><li>Microsoft Learn. CMake projects in Visual Studio. <a href="https://learn.microsoft.com/en-us/cpp/build/cmake-projects-in-visual-studio">Официальная документация Microsoft</a>. Дата обращения 03.12.2026.</li><li>Исходный код и результаты интеграционных проверок проекта MobileSubscribers.</li></ol>
+<h2 id="appendix">Приложения</h2><h3>Приложение А. Структуры и интерфейсы модулей</h3><h4>models.h</h4><pre>#pragma once
+
+#include &lt;string&gt;
+
+// Сведения об одном абоненте оператора сотовой связи.
+struct Subscriber
+{
+    std::string fullName;
+    std::string phone;
+    int connectionYear = 0;
+    std::string tariff;
+};
+
+// Учетная запись для входа в программу. Роль 1 — администратор, 0 — пользователь.
+struct User
+{
+    std::string login;
+    std::string password;
+    int role = 0;
+};
+</pre><h4>input.h</h4><pre>#pragma once
+#include &lt;string&gt;
+
+// Чтение и проверка консольного ввода. false означает отмену поля.
+struct InputClosed {};
+std::string readLine(const std::string&amp; prompt);
+int readNumber(const std::string&amp; prompt, int minimum, int maximum);
+bool readField(const std::string&amp; prompt, std::string&amp; value);
+bool readYear(const std::string&amp; prompt, int&amp; year);
+bool isValidField(const std::string&amp; value);
+bool isValidPhone(const std::string&amp; phone);
+bool isValidYear(int year);
+int getCurrentYear();
+</pre><h4>storage.h</h4><pre>#pragma once
+#include &quot;models.h&quot;
+#include &lt;cstdint&gt;
+#include &lt;filesystem&gt;
+#include &lt;vector&gt;
+
+// Загрузка выполняется один раз. Сохранение заменяет файл после полной записи.
+std::vector&lt;User&gt; loadUsers(const std::filesystem::path&amp; path);
+std::vector&lt;Subscriber&gt; loadSubscribers(const std::filesystem::path&amp; path);
+void saveUsers(const std::filesystem::path&amp; path, const std::vector&lt;User&gt;&amp; users);
+void saveSubscribers(const std::filesystem::path&amp; path, const std::vector&lt;Subscriber&gt;&amp; subscribers);
+// Блокировка каталога предотвращает одновременную запись двумя экземплярами.
+struct DataLock { std::intptr_t handle = -1; };
+DataLock lockDataDirectory(const std::filesystem::path&amp; directory);
+void unlockDataDirectory(DataLock lock);
+</pre><h4>users.h</h4><pre>#pragma once
+#include &quot;models.h&quot;
+#include &lt;filesystem&gt;
+#include &lt;vector&gt;
+
+// Авторизация возвращает логин или пустую строку при отмене.
+std::string authenticateUser(const std::vector&lt;User&gt;&amp; users);
+User createAdministrator();
+const User&amp; findUser(const std::vector&lt;User&gt;&amp; users, const std::string&amp; login);
+void runUserManagement(std::vector&lt;User&gt;&amp; users, const std::filesystem::path&amp; path,
+    std::string&amp; currentLogin);
+</pre><h4>subscribers.h</h4><pre>#pragma once
+#include &quot;models.h&quot;
+#include &lt;filesystem&gt;
+#include &lt;vector&gt;
+
+// Консольные операции с локальным вектором абонентов.
+void showSubscribers(const std::vector&lt;Subscriber&gt;&amp; subscribers);
+void runSubscriberMenu(std::vector&lt;Subscriber&gt;&amp; subscribers,
+    const std::filesystem::path&amp; path, bool administrator);
+</pre><h3>Приложение Б. Листинг основной логики</h3><p>Приведены прикладные модули, реализующие авторизацию, управление записями, поиск, сортировку и индивидуальное задание. Полный исходный код находится в репозитории.</p><h4>users.cpp</h4><pre>#include &quot;users.h&quot;
+#include &quot;constants.h&quot;
+#include &quot;input.h&quot;
+#include &quot;storage.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+
+namespace
+{
+void showUsers(const std::vector&lt;User&gt;&amp; users)
+{
+    for (std::size_t index = 0; index &lt; users.size(); ++index)
+        std::cout &lt;&lt; index + 1 &lt;&lt; constants::ACCOUNT_LOGIN &lt;&lt; users[index].login
+            &lt;&lt; constants::ACCOUNT_ROLE &lt;&lt; (users[index].role == constants::ADMIN_ROLE
+                ? constants::ADMIN_LABEL : constants::USER_LABEL) &lt;&lt; &#x27;\n&#x27;;
+}
+
+bool readUser(User&amp; user)
+{
+    if (!readField(constants::LOGIN_PROMPT, user.login)
+        || !readField(constants::PASSWORD_PROMPT, user.password)) return false;
+    user.role = readNumber(constants::ROLE_PROMPT, 0, 2);
+    return user.role != 2;
+}
+
+bool isLoginUnique(const std::vector&lt;User&gt;&amp; users, const std::string&amp; login, std::size_t excluded)
+{
+    for (std::size_t index = 0; index &lt; users.size(); ++index)
+        if (index != excluded &amp;&amp; users[index].login == login) return false;
+    return true;
+}
+
+void commitUsers(std::vector&lt;User&gt;&amp; users, std::vector&lt;User&gt;&amp; updated,
+    const std::filesystem::path&amp; path)
+{
+    saveUsers(path, updated);
+    users.swap(updated);
+    std::cout &lt;&lt; constants::SAVED;
+}
+
+void addUser(std::vector&lt;User&gt;&amp; users, const std::filesystem::path&amp; path)
+{
+    User user;
+    if (!readUser(user)) { std::cout &lt;&lt; constants::CANCELLED; return; }
+    if (!isLoginUnique(users, user.login, users.size()))
+    { std::cout &lt;&lt; constants::DUPLICATE_LOGIN; return; }
+    auto updated = users;
+    updated.push_back(user);
+    commitUsers(users, updated, path);
+}
+
+void editUser(std::vector&lt;User&gt;&amp; users, const std::filesystem::path&amp; path, std::string&amp; login)
+{
+    showUsers(users);
+    const int number = readNumber(constants::NUMBER_PROMPT, 0, static_cast&lt;int&gt;(users.size()));
+    if (number == 0) return;
+    const auto index = static_cast&lt;std::size_t&gt;(number - 1);
+    User user;
+    if (!readUser(user)) { std::cout &lt;&lt; constants::CANCELLED; return; }
+    if (!isLoginUnique(users, user.login, index))
+    { std::cout &lt;&lt; constants::DUPLICATE_LOGIN; return; }
+    const auto administrators = std::count_if(users.begin(), users.end(),
+        [](const User&amp; account) { return account.role == constants::ADMIN_ROLE; });
+    if (administrators == 1 &amp;&amp; users[index].role == constants::ADMIN_ROLE
+        &amp;&amp; user.role != constants::ADMIN_ROLE)
+    { std::cout &lt;&lt; constants::LAST_ADMIN; return; }
+    const bool editingSelf = users[index].login == login;
+    auto updated = users;
+    updated[index] = user;
+    commitUsers(users, updated, path);
+    if (editingSelf) login = user.login;
+}
+
+void deleteUser(std::vector&lt;User&gt;&amp; users, const std::filesystem::path&amp; path, const std::string&amp; login)
+{
+    showUsers(users);
+    const int number = readNumber(constants::NUMBER_PROMPT, 0, static_cast&lt;int&gt;(users.size()));
+    if (number == 0) return;
+    if (users[static_cast&lt;std::size_t&gt;(number - 1)].login == login)
+    { std::cout &lt;&lt; constants::SELF_DELETE; return; }
+    if (readNumber(constants::CONFIRM_DELETE, 0, 1) == 0)
+    { std::cout &lt;&lt; constants::CANCELLED; return; }
+    auto updated = users;
+    updated.erase(updated.begin() + number - 1);
+    commitUsers(users, updated, path);
+}
+}
+
+const User&amp; findUser(const std::vector&lt;User&gt;&amp; users, const std::string&amp; login)
+{
+    const auto found = std::find_if(users.begin(), users.end(),
+        [&amp;login](const User&amp; user) { return user.login == login; });
+    if (found == users.end()) throw std::runtime_error(constants::LOGIN_FAILED);
+    return *found;
+}
+
+User createAdministrator()
+{
+    std::cout &lt;&lt; constants::SETUP;
+    User administrator;
+    administrator.role = constants::ADMIN_ROLE;
+    if (!readField(constants::LOGIN_PROMPT, administrator.login)
+        || !readField(constants::PASSWORD_PROMPT, administrator.password))
+        throw std::runtime_error(constants::SETUP_ABORTED);
+    return administrator;
+}
+
+std::string authenticateUser(const std::vector&lt;User&gt;&amp; users)
+{
+    std::string login;
+    std::string password;
+    if (!readField(constants::LOGIN_PROMPT, login)
+        || !readField(constants::PASSWORD_PROMPT, password))
+    { std::cout &lt;&lt; constants::CANCELLED; return {}; }
+    const auto found = std::find_if(users.begin(), users.end(),
+        [&amp;](const User&amp; user) { return user.login == login &amp;&amp; user.password == password; });
+    if (found == users.end()) { std::cout &lt;&lt; constants::LOGIN_FAILED; return {}; }
+    std::cout &lt;&lt; constants::LOGIN_SUCCESS;
+    return found-&gt;login;
+}
+
+void runUserManagement(std::vector&lt;User&gt;&amp; users, const std::filesystem::path&amp; path,
+    std::string&amp; currentLogin)
+{
+    while (findUser(users, currentLogin).role == constants::ADMIN_ROLE)
+    {
+        std::cout &lt;&lt; constants::ACCOUNTS_MENU;
+        const int choice = readNumber(constants::CHOICE_PROMPT, 0, 4);
+        if (choice == 0) return;
+        try
+        {
+            switch (choice)
+            {
+            case 1: showUsers(users); break;
+            case 2: addUser(users, path); break;
+            case 3: editUser(users, path, currentLogin); break;
+            case 4: deleteUser(users, path, currentLogin); break;
+            }
+        }
+        catch (const std::runtime_error&amp; error)
+        { std::cout &lt;&lt; constants::ERROR_PREFIX &lt;&lt; error.what() &lt;&lt; &#x27;\n&#x27;; }
+    }
+}
+</pre><h4>subscribers.cpp</h4><pre>#include &quot;subscribers.h&quot;
+#include &quot;constants.h&quot;
+#include &quot;input.h&quot;
+#include &quot;storage.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+
+void showSubscribers(const std::vector&lt;Subscriber&gt;&amp; subscribers)
+{
+    if (subscribers.empty()) std::cout &lt;&lt; constants::EMPTY;
+    for (std::size_t index = 0; index &lt; subscribers.size(); ++index)
+    {
+        const auto&amp; subscriber = subscribers[index];
+        std::cout &lt;&lt; constants::SEPARATOR &lt;&lt; index + 1 &lt;&lt; &quot;. &quot;
+            &lt;&lt; constants::SUBSCRIBER_LABELS[0] &lt;&lt; subscriber.fullName &lt;&lt; &#x27;\n&#x27;
+            &lt;&lt; constants::SUBSCRIBER_LABELS[1] &lt;&lt; subscriber.phone &lt;&lt; &#x27;\n&#x27;
+            &lt;&lt; constants::SUBSCRIBER_LABELS[2] &lt;&lt; subscriber.connectionYear &lt;&lt; &#x27;\n&#x27;
+            &lt;&lt; constants::SUBSCRIBER_LABELS[3] &lt;&lt; subscriber.tariff &lt;&lt; &#x27;\n&#x27;;
+    }
+    std::cout &lt;&lt; constants::RECORD_COUNT &lt;&lt; subscribers.size() &lt;&lt; &#x27;\n&#x27;;
+}
+
+namespace
+{
+bool readSubscriber(Subscriber&amp; subscriber)
+{
+    if (!readField(constants::FULL_NAME_PROMPT, subscriber.fullName)) return false;
+    while (true)
+    {
+        if (!readField(constants::PHONE_PROMPT, subscriber.phone)) return false;
+        if (isValidPhone(subscriber.phone)) break;
+        std::cout &lt;&lt; constants::INVALID_PHONE;
+    }
+    return readYear(constants::YEAR_PROMPT, subscriber.connectionYear)
+        &amp;&amp; readField(constants::TARIFF_PROMPT, subscriber.tariff);
+}
+
+bool isPhoneUnique(const std::vector&lt;Subscriber&gt;&amp; subscribers, const std::string&amp; phone,
+    std::size_t excluded)
+{
+    for (std::size_t index = 0; index &lt; subscribers.size(); ++index)
+        if (index != excluded &amp;&amp; subscribers[index].phone == phone) return false;
+    return true;
+}
+
+void commitSubscribers(std::vector&lt;Subscriber&gt;&amp; subscribers, std::vector&lt;Subscriber&gt;&amp; updated,
+    const std::filesystem::path&amp; path)
+{
+    // Память меняется только после успешной записи файла.
+    saveSubscribers(path, updated);
+    subscribers.swap(updated);
+    std::cout &lt;&lt; constants::SAVED;
+}
+
+void addSubscriber(std::vector&lt;Subscriber&gt;&amp; subscribers, const std::filesystem::path&amp; path)
+{
+    Subscriber subscriber;
+    if (!readSubscriber(subscriber)) { std::cout &lt;&lt; constants::CANCELLED; return; }
+    if (!isPhoneUnique(subscribers, subscriber.phone, subscribers.size()))
+    { std::cout &lt;&lt; constants::DUPLICATE_PHONE; return; }
+    auto updated = subscribers;
+    updated.push_back(subscriber);
+    commitSubscribers(subscribers, updated, path);
+}
+
+int selectSubscriber(const std::vector&lt;Subscriber&gt;&amp; subscribers)
+{
+    showSubscribers(subscribers);
+    if (subscribers.empty()) return 0;
+    return readNumber(constants::NUMBER_PROMPT, 0, static_cast&lt;int&gt;(subscribers.size()));
+}
+
+void editSubscriber(std::vector&lt;Subscriber&gt;&amp; subscribers, const std::filesystem::path&amp; path)
+{
+    const int number = selectSubscriber(subscribers);
+    if (number == 0) return;
+    Subscriber subscriber;
+    if (!readSubscriber(subscriber)) { std::cout &lt;&lt; constants::CANCELLED; return; }
+    const auto index = static_cast&lt;std::size_t&gt;(number - 1);
+    if (!isPhoneUnique(subscribers, subscriber.phone, index))
+    { std::cout &lt;&lt; constants::DUPLICATE_PHONE; return; }
+    auto updated = subscribers;
+    updated[index] = subscriber;
+    commitSubscribers(subscribers, updated, path);
+}
+
+void deleteSubscriber(std::vector&lt;Subscriber&gt;&amp; subscribers, const std::filesystem::path&amp; path)
+{
+    const int number = selectSubscriber(subscribers);
+    if (number == 0) return;
+    if (readNumber(constants::CONFIRM_DELETE, 0, 1) == 0)
+    { std::cout &lt;&lt; constants::CANCELLED; return; }
+    auto updated = subscribers;
+    updated.erase(updated.begin() + number - 1);
+    commitSubscribers(subscribers, updated, path);
+}
+
+void searchSubscribers(const std::vector&lt;Subscriber&gt;&amp; subscribers)
+{
+    std::cout &lt;&lt; constants::FIELD_MENU;
+    const int field = readNumber(constants::CHOICE_PROMPT, 0, 4);
+    if (field == 0) return;
+    int year = 0;
+    std::string query;
+    if (field == 3 &amp;&amp; !readYear(constants::YEAR_PROMPT, year)) return;
+    if (field != 3 &amp;&amp; !readField(constants::QUERY_PROMPT, query)) return;
+    std::vector&lt;Subscriber&gt; found;
+    for (const auto&amp; subscriber : subscribers)
+    {
+        bool matches = false;
+        switch (field)
+        {
+        case 1: matches = subscriber.fullName.find(query) != std::string::npos; break;
+        case 2: matches = subscriber.phone.find(query) != std::string::npos; break;
+        case 3: matches = subscriber.connectionYear == year; break;
+        case 4: matches = subscriber.tariff.find(query) != std::string::npos; break;
+        }
+        if (matches) found.push_back(subscriber);
+    }
+    if (found.empty()) std::cout &lt;&lt; constants::NOT_FOUND;
+    showSubscribers(found);
+}
+
+bool isSubscriberLess(const Subscriber&amp; left, const Subscriber&amp; right, int field)
+{
+    switch (field)
+    {
+    case 1: return left.fullName &lt; right.fullName;
+    case 2: return left.phone &lt; right.phone;
+    case 3: return left.connectionYear &lt; right.connectionYear;
+    case 4: return left.tariff &lt; right.tariff;
+    default: return false;
+    }
+}
+
+void sortSubscribers(std::vector&lt;Subscriber&gt;&amp; subscribers)
+{
+    std::cout &lt;&lt; constants::FIELD_MENU;
+    const int field = readNumber(constants::CHOICE_PROMPT, 0, 4);
+    if (field == 0) return;
+    const int direction = readNumber(constants::SORT_DIRECTION, 0, 2);
+    if (direction == 0) return;
+    std::stable_sort(subscribers.begin(), subscribers.end(),
+        [field, direction](const Subscriber&amp; left, const Subscriber&amp; right)
+        { return direction == 1 ? isSubscriberLess(left, right, field)
+                                : isSubscriberLess(right, left, field); });
+    std::cout &lt;&lt; constants::SORTED;
+    showSubscribers(subscribers);
+}
+
+void showSubscribersSinceYear(const std::vector&lt;Subscriber&gt;&amp; subscribers)
+{
+    int year = 0;
+    if (!readYear(constants::YEAR_PROMPT, year)) return;
+    std::vector&lt;Subscriber&gt; found;
+    for (const auto&amp; subscriber : subscribers)
+        if (subscriber.connectionYear &gt;= year) found.push_back(subscriber);
+    showSubscribers(found);
+    std::cout &lt;&lt; constants::TOTAL &lt;&lt; found.size() &lt;&lt; &#x27;\n&#x27;;
+}
+
+void executeSubscriberChoice(int choice, std::vector&lt;Subscriber&gt;&amp; subscribers,
+    const std::filesystem::path&amp; path)
+{
+    switch (choice)
+    {
+    case 1: showSubscribers(subscribers); break;
+    case 2: addSubscriber(subscribers, path); break;
+    case 3: editSubscriber(subscribers, path); break;
+    case 4: deleteSubscriber(subscribers, path); break;
+    case 5: searchSubscribers(subscribers); break;
+    case 6: sortSubscribers(subscribers); break;
+    case 7: showSubscribersSinceYear(subscribers); break;
+    }
+}
+}
+
+void runSubscriberMenu(std::vector&lt;Subscriber&gt;&amp; subscribers,
+    const std::filesystem::path&amp; path, bool administrator)
+{
+    while (true)
+    {
+        std::cout &lt;&lt; constants::SUBSCRIBER_TITLE;
+        if (administrator) std::cout &lt;&lt; constants::EDIT_MENU;
+        std::cout &lt;&lt; constants::PROCESS_MENU;
+        const int choice = readNumber(constants::CHOICE_PROMPT, 0, 7);
+        if (choice == 0) return;
+        if (!administrator &amp;&amp; choice &gt;= 2 &amp;&amp; choice &lt;= 4)
+        { std::cout &lt;&lt; constants::ACCESS_DENIED; continue; }
+        try { executeSubscriberChoice(choice, subscribers, path); }
+        catch (const std::runtime_error&amp; error)
+        { std::cout &lt;&lt; constants::ERROR_PREFIX &lt;&lt; error.what() &lt;&lt; &#x27;\n&#x27;; }
+    }
+}
+</pre><h3>Приложение В. Отчет системы «Антиплагиат»</h3><p>Место для действительного отчета о проверке. Проверка внешней системой в ходе разработки не выполнялась.</p><h3>Ведомость материалов</h3><table><tr><th>Материал</th><th>Состав</th></tr><tr><td>Исходники</td><td>5 файлов .cpp, 6 файлов .h, CMakeLists.txt</td></tr><tr><td>Проверки</td><td>tests/check_program.py</td></tr><tr><td>Документация</td><td>README.md, настоящий отчет</td></tr><tr><td>Иллюстрации</td><td>6 PNG и 6 текстовых протоколов</td></tr></table><footer>MobileSubscribers · Вариант 11 · Технические материалы к индивидуальной практической работе</footer></body></html>
