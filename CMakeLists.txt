@@ -4,6 +4,7 @@ project(MobileSubscribers LANGUAGES CXX)
 
 add_executable(MobileSubscribers
     main.cpp
+    menus.cpp
     input.cpp
     storage.cpp
     subscribers.cpp

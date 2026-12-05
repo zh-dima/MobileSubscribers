@@ -1,11 +1,13 @@
 #pragma once
 #include "models.h"
-#include <filesystem>
+#include <string>
 #include <vector>
 
-// Авторизация возвращает логин или пустую строку при отмене.
-std::string authenticateUser(const std::vector<User>& users);
-User createAdministrator();
-const User& findUser(const std::vector<User>& users, const std::string& login);
-void runUserManagement(std::vector<User>& users, const std::filesystem::path& path,
-    std::string& currentLogin);
+bool authorize(const std::vector<User>& users, User& currentUser);
+bool createAdministrator(User& administrator);
+bool isLoginUnique(const std::vector<User>& users, const std::string& login, int excludedIndex);
+void showUsers(const std::vector<User>& users);
+void addUser(std::vector<User>& users);
+void editUser(std::vector<User>& users, User& currentUser);
+void deleteUser(std::vector<User>& users, const User& currentUser);
+void runUserManagement(std::vector<User>& users, User& currentUser);

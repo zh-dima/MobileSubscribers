@@ -6,3 +6,7 @@ CMakeUserPresets.json
 .DS_Store
 *.user
 __pycache__/
+/users.txt
+/subscribers.txt
+/.vs/ProjectSettings.json
+/.vs/ProjectSettings.json

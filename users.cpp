@@ -2,143 +2,151 @@
 #include "constants.h"
 #include "input.h"
 #include "storage.h"
-#include <algorithm>
 #include <iostream>
-#include <stdexcept>
 
-namespace
+using namespace std;
+
+void showUsers(const vector<User>& users)
 {
-void showUsers(const std::vector<User>& users)
-{
-    for (std::size_t index = 0; index < users.size(); ++index)
-        std::cout << index + 1 << constants::ACCOUNT_LOGIN << users[index].login
-            << constants::ACCOUNT_ROLE << (users[index].role == constants::ADMIN_ROLE
-                ? constants::ADMIN_LABEL : constants::USER_LABEL) << '\n';
+    if (users.empty()) cout << EMPTY;
+    for (int i = 0; i < static_cast<int>(users.size()); i++)
+    {
+        cout << i + 1 << ACCOUNT_LOGIN << users[i].login << ACCOUNT_ROLE;
+        if (users[i].role == ADMIN_ROLE) cout << ADMIN_LABEL;
+        else cout << USER_LABEL;
+        cout << '\n';
+    }
 }
 
 bool readUser(User& user)
 {
-    if (!readField(constants::LOGIN_PROMPT, user.login)
-        || !readField(constants::PASSWORD_PROMPT, user.password)) return false;
-    user.role = readNumber(constants::ROLE_PROMPT, 0, 2);
-    return user.role != 2;
+    if (!readField(LOGIN_PROMPT, user.login)) return false;
+    if (!readField(PASSWORD_PROMPT, user.password)) return false;
+    user.role = readNumber(ROLE_PROMPT, 0, ROLE_CANCEL);
+    return cin.good() && user.role != ROLE_CANCEL;
 }
 
-bool isLoginUnique(const std::vector<User>& users, const std::string& login, std::size_t excluded)
+bool isLoginUnique(const vector<User>& users, const string& login, int excludedIndex)
 {
-    for (std::size_t index = 0; index < users.size(); ++index)
-        if (index != excluded && users[index].login == login) return false;
+    for (int i = 0; i < static_cast<int>(users.size()); i++)
+        if (i != excludedIndex && users[i].login == login) return false;
     return true;
 }
 
-void commitUsers(std::vector<User>& users, std::vector<User>& updated,
-    const std::filesystem::path& path)
+bool isLastAdministrator(const vector<User>& users, int index)
 {
-    saveUsers(path, updated);
-    users.swap(updated);
-    std::cout << constants::SAVED;
+    int count = 0;
+    for (int i = 0; i < static_cast<int>(users.size()); i++)
+        if (users[i].role == ADMIN_ROLE) count++;
+    return users[index].role == ADMIN_ROLE && count == 1;
 }
 
-void addUser(std::vector<User>& users, const std::filesystem::path& path)
+bool saveUserChanges(vector<User>& users, const vector<User>& updated)
 {
-    User user;
-    if (!readUser(user)) { std::cout << constants::CANCELLED; return; }
-    if (!isLoginUnique(users, user.login, users.size()))
-    { std::cout << constants::DUPLICATE_LOGIN; return; }
-    auto updated = users;
-    updated.push_back(user);
-    commitUsers(users, updated, path);
-}
-
-void editUser(std::vector<User>& users, const std::filesystem::path& path, std::string& login)
-{
-    showUsers(users);
-    const int number = readNumber(constants::NUMBER_PROMPT, 0, static_cast<int>(users.size()));
-    if (number == 0) return;
-    const auto index = static_cast<std::size_t>(number - 1);
-    User user;
-    if (!readUser(user)) { std::cout << constants::CANCELLED; return; }
-    if (!isLoginUnique(users, user.login, index))
-    { std::cout << constants::DUPLICATE_LOGIN; return; }
-    const auto administrators = std::count_if(users.begin(), users.end(),
-        [](const User& account) { return account.role == constants::ADMIN_ROLE; });
-    if (administrators == 1 && users[index].role == constants::ADMIN_ROLE
-        && user.role != constants::ADMIN_ROLE)
-    { std::cout << constants::LAST_ADMIN; return; }
-    const bool editingSelf = users[index].login == login;
-    auto updated = users;
-    updated[index] = user;
-    commitUsers(users, updated, path);
-    if (editingSelf) login = user.login;
-}
-
-void deleteUser(std::vector<User>& users, const std::filesystem::path& path, const std::string& login)
-{
-    showUsers(users);
-    const int number = readNumber(constants::NUMBER_PROMPT, 0, static_cast<int>(users.size()));
-    if (number == 0) return;
-    if (users[static_cast<std::size_t>(number - 1)].login == login)
-    { std::cout << constants::SELF_DELETE; return; }
-    if (readNumber(constants::CONFIRM_DELETE, 0, 1) == 0)
-    { std::cout << constants::CANCELLED; return; }
-    auto updated = users;
-    updated.erase(updated.begin() + number - 1);
-    commitUsers(users, updated, path);
-}
-}
-
-const User& findUser(const std::vector<User>& users, const std::string& login)
-{
-    const auto found = std::find_if(users.begin(), users.end(),
-        [&login](const User& user) { return user.login == login; });
-    if (found == users.end()) throw std::runtime_error(constants::LOGIN_FAILED);
-    return *found;
-}
-
-User createAdministrator()
-{
-    std::cout << constants::SETUP;
-    User administrator;
-    administrator.role = constants::ADMIN_ROLE;
-    if (!readField(constants::LOGIN_PROMPT, administrator.login)
-        || !readField(constants::PASSWORD_PROMPT, administrator.password))
-        throw std::runtime_error(constants::SETUP_ABORTED);
-    return administrator;
-}
-
-std::string authenticateUser(const std::vector<User>& users)
-{
-    std::string login;
-    std::string password;
-    if (!readField(constants::LOGIN_PROMPT, login)
-        || !readField(constants::PASSWORD_PROMPT, password))
-    { std::cout << constants::CANCELLED; return {}; }
-    const auto found = std::find_if(users.begin(), users.end(),
-        [&](const User& user) { return user.login == login && user.password == password; });
-    if (found == users.end()) { std::cout << constants::LOGIN_FAILED; return {}; }
-    std::cout << constants::LOGIN_SUCCESS;
-    return found->login;
-}
-
-void runUserManagement(std::vector<User>& users, const std::filesystem::path& path,
-    std::string& currentLogin)
-{
-    while (findUser(users, currentLogin).role == constants::ADMIN_ROLE)
+    if (!saveUsers(updated))
     {
-        std::cout << constants::ACCOUNTS_MENU;
-        const int choice = readNumber(constants::CHOICE_PROMPT, 0, 4);
-        if (choice == 0) return;
-        try
+        cout << SAVE_ERROR << USERS_FILE << '\n';
+        return false;
+    }
+    users = updated;
+    cout << SAVED;
+    return true;
+}
+
+void addUser(vector<User>& users)
+{
+    if (users.size() >= MAX_RECORDS) { cout << RECORD_LIMIT; return; }
+    User user;
+    if (!readUser(user)) { cout << CANCELLED; return; }
+    if (!isLoginUnique(users, user.login, -1)) { cout << DUPLICATE_LOGIN; return; }
+    vector<User> updated = users;
+    updated.push_back(user);
+    saveUserChanges(users, updated);
+}
+
+void editUser(vector<User>& users, User& currentUser)
+{
+    showUsers(users);
+    int number = readNumber(NUMBER_PROMPT, 0, static_cast<int>(users.size()));
+    if (number == 0) return;
+    int index = number - 1;
+    User user;
+    if (!readUser(user)) { cout << CANCELLED; return; }
+    if (!isLoginUnique(users, user.login, index)) { cout << DUPLICATE_LOGIN; return; }
+    if (isLastAdministrator(users, index) && user.role != ADMIN_ROLE)
+    {
+        cout << LAST_ADMIN;
+        return;
+    }
+    bool editingSelf = users[index].login == currentUser.login;
+    vector<User> updated = users;
+    updated[index] = user;
+    if (saveUserChanges(users, updated) && editingSelf) currentUser = user;
+}
+
+void deleteUser(vector<User>& users, const User& currentUser)
+{
+    showUsers(users);
+    int number = readNumber(NUMBER_PROMPT, 0, static_cast<int>(users.size()));
+    if (number == 0) return;
+    int index = number - 1;
+    if (users[index].login == currentUser.login) { cout << SELF_DELETE; return; }
+    if (readNumber(CONFIRM_DELETE, 0, 1) == 0) { cout << CANCELLED; return; }
+    vector<User> updated = users;
+    for (int i = index; i < static_cast<int>(updated.size()) - 1; i++)
+        updated[i] = updated[i + 1];
+    updated.pop_back();
+    saveUserChanges(users, updated);
+}
+
+bool createAdministrator(User& administrator)
+{
+    cout << SETUP;
+    administrator.role = ADMIN_ROLE;
+    if (!readField(LOGIN_PROMPT, administrator.login)
+        || !readField(PASSWORD_PROMPT, administrator.password))
+    {
+        cout << SETUP_ABORTED << '\n';
+        return false;
+    }
+    return true;
+}
+
+bool authorize(const vector<User>& users, User& currentUser)
+{
+    string login;
+    string password;
+    if (!readField(LOGIN_PROMPT, login) || !readField(PASSWORD_PROMPT, password))
+    {
+        cout << CANCELLED;
+        return false;
+    }
+    for (int i = 0; i < static_cast<int>(users.size()); i++)
+    {
+        if (users[i].login == login && users[i].password == password)
         {
-            switch (choice)
-            {
-            case 1: showUsers(users); break;
-            case 2: addUser(users, path); break;
-            case 3: editUser(users, path, currentLogin); break;
-            case 4: deleteUser(users, path, currentLogin); break;
-            }
+            currentUser = users[i];
+            cout << LOGIN_SUCCESS;
+            return true;
         }
-        catch (const std::runtime_error& error)
-        { std::cout << constants::ERROR_PREFIX << error.what() << '\n'; }
+    }
+    cout << LOGIN_FAILED;
+    return false;
+}
+
+void runUserManagement(vector<User>& users, User& currentUser)
+{
+    while (currentUser.role == ADMIN_ROLE)
+    {
+        cout << ACCOUNTS_MENU;
+        int choice = readNumber(CHOICE_PROMPT, 0, 4);
+        switch (choice)
+        {
+        case 0: return;
+        case 1: showUsers(users); break;
+        case 2: addUser(users); break;
+        case 3: editUser(users, currentUser); break;
+        case 4: deleteUser(users, currentUser); break;
+        }
     }
 }

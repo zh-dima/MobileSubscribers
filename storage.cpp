@@ -1,168 +1,138 @@
 #include "storage.h"
 #include "constants.h"
 #include "input.h"
+#include "users.h"
 #include <fstream>
-#include <iomanip>
-#include <set>
-#include <sstream>
-#include <stdexcept>
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <fcntl.h>
-#include <sys/file.h>
-#include <unistd.h>
-#endif
+#include <iostream>
 
-namespace
+using namespace std;
+
+bool readFileLine(ifstream& file, string& value)
 {
-std::ifstream openData(const std::filesystem::path& path, const char* header)
-{
-    std::ifstream input(path);
-    if (!input) throw std::runtime_error(constants::FILE_ERROR + path.u8string());
-    std::string line;
-    if (!std::getline(input, line)) throw std::runtime_error(constants::FORMAT_ERROR + path.u8string());
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line != header) throw std::runtime_error(constants::FORMAT_ERROR + path.u8string());
-    return input;
+    if (!getline(file, value)) return false;
+    if (!value.empty() && value.back() == '\r') value.pop_back();
+    return true;
 }
 
-void checkLine(std::istringstream& record, bool valid, const std::filesystem::path& path)
+bool readFileNumber(ifstream& file, int& value)
 {
-    record >> std::ws;
-    if (!valid || !record.eof()) throw std::runtime_error(constants::FORMAT_ERROR + path.u8string());
+    string text;
+    if (!readFileLine(file, text)) return false;
+    return isInteger(text, value);
 }
 
-void checkRead(const std::ifstream& input, const std::filesystem::path& path)
+bool isFileEnd(ifstream& file)
 {
-    if (input.bad()) throw std::runtime_error(constants::FILE_ERROR + path.u8string());
+    string text;
+    while (getline(file, text))
+        if (!trimSpaces(text).empty()) return false;
+    return !file.bad();
 }
 
-// Временный файл создается рядом с основным, чтобы замена была в одной файловой системе.
-void replaceData(const std::filesystem::path& path, const std::string& data)
+bool loadUsers(vector<User>& users)
 {
-    auto temporary = path;
-    temporary += constants::TEMP_SUFFIX;
-    std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-    output << data;
-    output.flush();
-    const bool written = static_cast<bool>(output);
-    output.close();
-    bool replaced = false;
-    if (written && output)
+    ifstream file(USERS_FILE);
+    int count = 0;
+    if (!readFileNumber(file, count) || count < 1 || count > MAX_RECORDS) return false;
+    users.clear();
+    int administrators = 0;
+    for (int i = 0; i < count; i++)
     {
-#ifdef _WIN32
-        replaced = MoveFileExW(temporary.c_str(), path.c_str(),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
-#else
-        std::error_code error;
-        std::filesystem::rename(temporary, path, error);
-        replaced = !error;
-#endif
-    }
-    if (!replaced)
-    {
-        std::error_code ignored;
-        std::filesystem::remove(temporary, ignored);
-        throw std::runtime_error(constants::SAVE_ERROR + path.u8string());
-    }
-}
-}
-
-std::vector<User> loadUsers(const std::filesystem::path& path)
-{
-    auto input = openData(path, constants::USERS_HEADER);
-    std::vector<User> users;
-    std::set<std::string> logins;
-    std::string line;
-    bool hasAdministrator = false;
-    while (std::getline(input, line))
-    {
-        std::istringstream record(line);
         User user;
-        const bool parsed = static_cast<bool>(record >> std::quoted(user.login)
-            >> std::quoted(user.password) >> user.role);
-        const bool valid = parsed && isValidField(user.login) && user.login != constants::CANCEL
-            && isValidField(user.password) && user.password != constants::CANCEL
-            && (user.role == constants::ADMIN_ROLE || user.role == constants::USER_ROLE)
-            && logins.insert(user.login).second;
-        checkLine(record, valid, path);
-        hasAdministrator = hasAdministrator || user.role == constants::ADMIN_ROLE;
+        if (!readFileLine(file, user.login) || !readFileLine(file, user.password)
+            || !readFileNumber(file, user.role)) return false;
+        if (!isValidField(user.login) || user.login == CANCEL
+            || !isValidField(user.password) || user.password == CANCEL) return false;
+        if (user.role != ADMIN_ROLE && user.role != USER_ROLE) return false;
+        if (!isLoginUnique(users, user.login, -1)) return false;
+        if (user.role == ADMIN_ROLE) administrators++;
         users.push_back(user);
     }
-    checkRead(input, path);
-    if (!hasAdministrator) throw std::runtime_error(constants::FORMAT_ERROR + path.u8string());
-    return users;
+    return administrators > 0 && isFileEnd(file);
 }
 
-std::vector<Subscriber> loadSubscribers(const std::filesystem::path& path)
+bool loadSubscribers(vector<Subscriber>& subscribers)
 {
-    auto input = openData(path, constants::SUBSCRIBERS_HEADER);
-    std::vector<Subscriber> subscribers;
-    std::set<std::string> phones;
-    std::string line;
-    while (std::getline(input, line))
+    ifstream file(SUBSCRIBERS_FILE);
+    int count = 0;
+    if (!readFileNumber(file, count) || count < 0 || count > MAX_RECORDS) return false;
+    subscribers.clear();
+    for (int i = 0; i < count; i++)
     {
-        std::istringstream record(line);
         Subscriber subscriber;
-        const bool parsed = static_cast<bool>(record >> std::quoted(subscriber.fullName)
-            >> std::quoted(subscriber.phone) >> subscriber.connectionYear >> std::quoted(subscriber.tariff));
-        const bool valid = parsed && isValidField(subscriber.fullName) && isValidPhone(subscriber.phone)
-            && isValidYear(subscriber.connectionYear) && isValidField(subscriber.tariff)
-            && phones.insert(subscriber.phone).second;
-        checkLine(record, valid, path);
+        if (!readFileLine(file, subscriber.surname) || !readFileLine(file, subscriber.name)
+            || !readFileLine(file, subscriber.patronymic) || !readFileLine(file, subscriber.phone)
+            || !readFileNumber(file, subscriber.connectionYear)
+            || !readFileLine(file, subscriber.tariff)) return false;
+        if (!isValidField(subscriber.surname) || !isValidField(subscriber.name)
+            || !isValidField(subscriber.patronymic) || !isValidPhone(subscriber.phone)
+            || !isValidYear(subscriber.connectionYear) || !isValidField(subscriber.tariff)) return false;
+        for (int j = 0; j < static_cast<int>(subscribers.size()); j++)
+            if (subscribers[j].phone == subscriber.phone) return false;
         subscribers.push_back(subscriber);
     }
-    checkRead(input, path);
-    return subscribers;
+    return isFileEnd(file);
 }
 
-void saveUsers(const std::filesystem::path& path, const std::vector<User>& users)
+bool saveUsers(const vector<User>& users)
 {
-    std::ostringstream data;
-    data << constants::USERS_HEADER << '\n';
-    for (const auto& user : users)
-        data << std::quoted(user.login) << ' ' << std::quoted(user.password) << ' ' << user.role << '\n';
-    replaceData(path, data.str());
-}
-
-void saveSubscribers(const std::filesystem::path& path, const std::vector<Subscriber>& subscribers)
-{
-    std::ostringstream data;
-    data << constants::SUBSCRIBERS_HEADER << '\n';
-    for (const auto& subscriber : subscribers)
-        data << std::quoted(subscriber.fullName) << ' ' << std::quoted(subscriber.phone) << ' '
-             << subscriber.connectionYear << ' ' << std::quoted(subscriber.tariff) << '\n';
-    replaceData(path, data.str());
-}
-
-DataLock lockDataDirectory(const std::filesystem::path& directory)
-{
-    const auto path = directory / constants::LOCK_FILE;
-#ifdef _WIN32
-    const auto handle = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0,
-        nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) throw std::runtime_error(constants::LOCK_ERROR);
-    return {reinterpret_cast<std::intptr_t>(handle)};
-#else
-    const int handle = open(path.c_str(), O_CREAT | O_RDWR, 0600);
-    if (handle < 0) throw std::runtime_error(constants::LOCK_ERROR);
-    if (flock(handle, LOCK_EX | LOCK_NB) != 0)
+    ofstream file(USERS_FILE);
+    if (!file.is_open()) return false;
+    file << users.size() << '\n';
+    for (int i = 0; i < static_cast<int>(users.size()); i++)
     {
-        close(handle);
-        throw std::runtime_error(constants::LOCK_ERROR);
+        file << users[i].login << '\n';
+        file << users[i].password << '\n';
+        file << users[i].role << '\n';
     }
-    return {handle};
-#endif
+    file.close();
+    return !file.fail();
 }
 
-void unlockDataDirectory(DataLock lock)
+bool saveSubscribers(const vector<Subscriber>& subscribers)
 {
-    if (lock.handle == -1) return;
-#ifdef _WIN32
-    CloseHandle(reinterpret_cast<HANDLE>(lock.handle));
-#else
-    close(static_cast<int>(lock.handle));
-#endif
+    ofstream file(SUBSCRIBERS_FILE);
+    if (!file.is_open()) return false;
+    file << subscribers.size() << '\n';
+    for (int i = 0; i < static_cast<int>(subscribers.size()); i++)
+    {
+        file << subscribers[i].surname << '\n';
+        file << subscribers[i].name << '\n';
+        file << subscribers[i].patronymic << '\n';
+        file << subscribers[i].phone << '\n';
+        file << subscribers[i].connectionYear << '\n';
+        file << subscribers[i].tariff << '\n';
+    }
+    file.close();
+    return !file.fail();
+}
+
+bool initializeData(vector<User>& users, vector<Subscriber>& subscribers)
+{
+    ifstream usersFile(USERS_FILE);
+    if (usersFile.is_open())
+    {
+        usersFile.close();
+        if (!loadUsers(users)) { cout << FORMAT_ERROR << USERS_FILE << '\n'; return false; }
+    }
+    else
+    {
+        User administrator;
+        if (!createAdministrator(administrator)) return false;
+        users.push_back(administrator);
+        if (!saveUsers(users)) { cout << SAVE_ERROR << USERS_FILE << '\n'; return false; }
+        cout << ADMIN_CREATED;
+    }
+    ifstream subscribersFile(SUBSCRIBERS_FILE);
+    if (subscribersFile.is_open())
+    {
+        subscribersFile.close();
+        if (!loadSubscribers(subscribers)) { cout << FORMAT_ERROR << SUBSCRIBERS_FILE << '\n'; return false; }
+    }
+    else
+    {
+        if (!saveSubscribers(subscribers)) { cout << SAVE_ERROR << SUBSCRIBERS_FILE << '\n'; return false; }
+        cout << SUBSCRIBERS_CREATED;
+    }
+    return true;
 }

@@ -1,9 +1,9 @@
 #pragma once
 #include <string>
 
-// Чтение и проверка консольного ввода. false означает отмену поля.
-struct InputClosed {};
+std::string trimSpaces(const std::string& text);
 std::string readLine(const std::string& prompt);
+bool isInteger(const std::string& text, int& number);
 int readNumber(const std::string& prompt, int minimum, int maximum);
 bool readField(const std::string& prompt, std::string& value);
 bool readYear(const std::string& prompt, int& year);

@@ -2,16 +2,16 @@
 
 #include <string>
 
-// Сведения об одном абоненте оператора сотовой связи.
 struct Subscriber
 {
-    std::string fullName;
+    std::string surname;
+    std::string name;
+    std::string patronymic;
     std::string phone;
     int connectionYear = 0;
     std::string tariff;
 };
 
-// Учетная запись для входа в программу. Роль 1 — администратор, 0 — пользователь.
 struct User
 {
     std::string login;
