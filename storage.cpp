@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// Каждое поле хранится на отдельной строке; удаляем возможный символ CR в конце.
 bool readFileLine(ifstream& file, string& value)
 {
     if (!getline(file, value)) return false;
@@ -21,6 +22,7 @@ bool readFileNumber(ifstream& file, int& value)
     return isInteger(text, value);
 }
 
+// После заявленного количества записей допускаются только пустые строки.
 bool isFileEnd(ifstream& file)
 {
     string text;
@@ -33,6 +35,7 @@ bool loadUsers(vector<User>& users)
 {
     ifstream file(USERS_FILE);
     int count = 0;
+    // Первая строка — количество записей; нужна хотя бы одна учетная запись.
     if (!readFileNumber(file, count) || count < 1 || count > MAX_RECORDS) return false;
     users.clear();
     int administrators = 0;
@@ -78,6 +81,7 @@ bool saveUsers(const vector<User>& users)
 {
     ofstream file(USERS_FILE);
     if (!file.is_open()) return false;
+    // Сначала количество записей, затем логин, пароль и роль каждой записи.
     file << users.size() << '\n';
     for (int i = 0; i < static_cast<int>(users.size()); i++)
     {
@@ -93,6 +97,7 @@ bool saveSubscribers(const vector<Subscriber>& subscribers)
 {
     ofstream file(SUBSCRIBERS_FILE);
     if (!file.is_open()) return false;
+    // После количества записей идут шесть полей каждого абонента.
     file << subscribers.size() << '\n';
     for (int i = 0; i < static_cast<int>(subscribers.size()); i++)
     {

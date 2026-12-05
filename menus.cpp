@@ -28,5 +28,6 @@ void adminMenu(vector<Subscriber>& subscribers, vector<User>& users, User& curre
         if (choice == 1) runSubscriberMenu(subscribers, true);
         if (choice == 2) runUserManagement(users, currentUser);
     }
+    // После понижения собственной роли доступны только функции пользователя.
     userMenu(subscribers);
 }

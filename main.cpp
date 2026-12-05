@@ -11,10 +11,13 @@ using namespace std;
 
 int main()
 {
+    // Настройка ввода и вывода кириллицы в консоли Windows.
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 
+    // Учетные записи, загруженные в память.
     vector<User> users;
+    // Сведения об абонентах, загруженные в память.
     vector<Subscriber> subscribers;
     if (!initializeData(users, subscribers)) return 1;
 
@@ -34,6 +37,7 @@ int main()
         }
     }
 
+    // При выходе сохраняем данные, включая порядок записей после сортировки.
     bool usersSaved = saveUsers(users);
     bool subscribersSaved = saveSubscribers(subscribers);
     if (!usersSaved) cout << SAVE_ERROR << USERS_FILE << '\n';

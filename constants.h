@@ -1,5 +1,6 @@
 #pragma once
 
+// Роли, ограничения ввода, имена файлов и сообщения интерфейса.
 const int USER_ROLE = 0;
 const int ADMIN_ROLE = 1;
 const int ROLE_CANCEL = 2;
@@ -51,6 +52,7 @@ const char SORTED[] = "Список отсортирован.\n";
 const char TOTAL[] = "Общее количество абонентов: ";
 const char RECORD_COUNT[] = "Количество записей: ";
 const char SEPARATOR[] = "----------------------------------------\n";
+// Подписи полей при выводе абонента.
 const char SUBSCRIBER_LABELS[][40] = {"ФИО: ", "Телефон: ", "Год подключения: ", "Тарифный план: "};
 const char ACCOUNT_LOGIN[] = ". Логин: ";
 const char ACCOUNT_ROLE[] = " | Роль: ";

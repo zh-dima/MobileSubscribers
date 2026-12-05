@@ -2,6 +2,7 @@
 
 #include <string>
 
+// Сведения об одном абоненте сотовой связи.
 struct Subscriber
 {
     std::string surname;
@@ -12,6 +13,7 @@ struct Subscriber
     std::string tariff;
 };
 
+// Учетная запись: роль 1 — администратор, 0 — пользователь.
 struct User
 {
     std::string login;

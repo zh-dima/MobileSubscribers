@@ -46,6 +46,7 @@ bool isPhoneUnique(const vector<Subscriber>& subscribers, const string& phone, i
     return true;
 }
 
+// При ошибке записи исходный вектор остается без изменений.
 void saveSubscriberChanges(vector<Subscriber>& subscribers, const vector<Subscriber>& updated)
 {
     if (saveSubscribers(updated))
@@ -62,6 +63,7 @@ void addSubscriber(vector<Subscriber>& subscribers)
     Subscriber subscriber;
     if (!readSubscriber(subscriber)) { cout << CANCELLED; return; }
     if (!isPhoneUnique(subscribers, subscriber.phone, -1)) { cout << DUPLICATE_PHONE; return; }
+    // Копия списка для подготовки изменений перед сохранением.
     vector<Subscriber> updated = subscribers;
     updated.push_back(subscriber);
     saveSubscriberChanges(subscribers, updated);
@@ -78,10 +80,12 @@ void editSubscriber(vector<Subscriber>& subscribers)
 {
     int number = selectSubscriber(subscribers);
     if (number == 0) return;
+    // Перевод номера записи в индекс вектора.
     int index = number - 1;
     Subscriber subscriber;
     if (!readSubscriber(subscriber)) { cout << CANCELLED; return; }
     if (!isPhoneUnique(subscribers, subscriber.phone, index)) { cout << DUPLICATE_PHONE; return; }
+    // Копия списка для подготовки изменений перед сохранением.
     vector<Subscriber> updated = subscribers;
     updated[index] = subscriber;
     saveSubscriberChanges(subscribers, updated);
@@ -92,7 +96,9 @@ void deleteSubscriber(vector<Subscriber>& subscribers)
     int number = selectSubscriber(subscribers);
     if (number == 0) return;
     if (readNumber(CONFIRM_DELETE, 0, 1) == 0) { cout << CANCELLED; return; }
+    // Копия списка для подготовки изменений перед сохранением.
     vector<Subscriber> updated = subscribers;
+    // Сдвиг влево заполняет место удаляемого элемента.
     for (int i = number - 1; i < static_cast<int>(updated.size()) - 1; i++)
         updated[i] = updated[i + 1];
     updated.pop_back();
@@ -106,6 +112,7 @@ void searchSubscribers(const vector<Subscriber>& subscribers)
     if (field == 0) return;
     string query;
     if (!readField(QUERY_PROMPT, query)) return;
+    // Записи, удовлетворяющие условию поиска.
     vector<Subscriber> found;
     for (int i = 0; i < static_cast<int>(subscribers.size()); i++)
     {
@@ -113,6 +120,7 @@ void searchSubscribers(const vector<Subscriber>& subscribers)
         if (field == 1) value = subscribers[i].surname;
         if (field == 2) value = subscribers[i].phone;
         if (field == 3) value = subscribers[i].tariff;
+        // npos означает, что искомая подстрока не найдена.
         if (value.find(query) != string::npos) found.push_back(subscribers[i]);
     }
     if (found.empty()) cout << NOT_FOUND;
@@ -140,6 +148,7 @@ void sortSubscribers(vector<Subscriber>& subscribers)
     int direction = readNumber(SORT_DIRECTION, 0, 2);
     if (direction == 0) return;
     int count = static_cast<int>(subscribers.size());
+    // Пузырьковая сортировка: сравниваем соседей; после прохода последний элемент уже отсортирован.
     for (int i = 0; i < count - 1; i++)
     {
         for (int j = 0; j < count - i - 1; j++)
@@ -163,6 +172,7 @@ void countSubscribersByYear(const vector<Subscriber>& subscribers)
     int count = 0;
     for (int i = 0; i < static_cast<int>(subscribers.size()); i++)
     {
+        // Учитываем заданный год и все последующие годы.
         if (subscribers[i].connectionYear >= year)
         {
             count++;

@@ -28,6 +28,7 @@ bool isInteger(const string& text, int& number)
     istringstream input(text);
     char extra;
     if (!(input >> number)) return false;
+    // После числа не должно оставаться посторонних символов, например в "12abc".
     if (input >> extra) return false;
     return true;
 }
@@ -37,6 +38,7 @@ int readNumber(const string& prompt, int minimum, int maximum)
     while (true)
     {
         string text = readLine(prompt);
+        // Завершение ввода возвращает из меню.
         if (!cin) return 0;
         int number = 0;
         if (isInteger(text, number) && number >= minimum && number <= maximum)
@@ -73,6 +75,7 @@ int getCurrentYear()
     time_t now = time(nullptr);
     tm calendar;
     localtime_s(&calendar, &now);
+    // tm_year хранит количество лет с 1900 года.
     return calendar.tm_year + 1900;
 }
 
